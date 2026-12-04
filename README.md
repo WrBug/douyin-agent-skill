@@ -26,15 +26,15 @@
 方式一，skills CLI（自动识别本机 Agent 并可选择目标）：
 
 ```sh
-npx skills add WrBug/douyin-open-cli-skill
+npx skills add WrBug/douyin-agent-skill
 ```
 
 方式二，git clone 手动安装到用户级 Skill 目录：
 
 ```sh
-git clone https://github.com/WrBug/douyin-open-cli-skill.git
+git clone https://github.com/WrBug/douyin-agent-skill.git
 mkdir -p ~/.agents/skills
-cp -R douyin-open-cli-skill/skills/douyin-open-cli-setup ~/.agents/skills/
+cp -R douyin-agent-skill/skills/douyin-open-cli-setup ~/.agents/skills/
 ```
 
 ## 安装 douyin-open-cli（前置依赖）
