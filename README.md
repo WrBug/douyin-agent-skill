@@ -1,85 +1,62 @@
 # douyin-open-cli-setup
 
-给 AI Agent 用的 [douyin-open-cli](https://open.douyin.com)（抖音开放平台官方命令行）**社区引导技能**。
+给 AI Agent 用的抖音**命令行操作技能**：通过 [opencli](https://github.com/jackwener/opencli) 的浏览器会话（你已登录的 Chrome）完整操作抖音——投稿与定时发布、草稿、作品与数据分析、评论读取与发布、搜索、资料与粉丝数、点赞关注列表。
 
-安装官方 CLI 后，Agent 只拿到了一堆命令；本技能让 Agent 真正"会用"：
+> 背景：抖音官方命令行 douyin-open-cli 已停止维护（三天内 46 条命令收缩到 9 条，投稿/评论/搜索/资料/分身相继下线），本机已于 2026-12-06 移除。本技能因此转为 opencli 单链路方案；技能名保留原名以兼容已装用户。
 
-- **从零引导**：自动检查 CLI 与官方文档是否在位，不在位就按平台（macOS / Linux / Windows）走官方安装脚本；
-- **扫码登录流程**：`--begin` / `--complete` 非阻塞授权、二维码展示规则、`AUTH_REQUIRED` 判断；
-- **任务路由**：作品列表与文案、收藏作品查询等任务按需读取官方 Skill 的 references 参数文档，不凭记忆臆造命令；
-- **opencli 能力恢复层**：官方 CLI 持续收缩（投稿、评论、搜索、资料、分身相继下线），本技能把已下线能力路由到 [opencli](https://github.com/jackwener/opencli) 的浏览器会话命令（含本组织维护的 [douyin-pro 插件](https://github.com/WrBug/opencli-plugin-douyin-pro)），恢复投稿定时发布、评论读写、用户搜索、粉丝数、点赞/关注列表；
-- **能力变化追踪**：CLI 每个版本的变化都会实测核对并如实告知（当前基线 1.0.12）；
-- **安全护栏**：写操作三闸门（方案确认 → `--dry-run` 可选 → `--yes` 显式执行）、错误码处理表、凭据与二维码保护规则，同样约束 opencli 写命令。
+## 能力覆盖
 
-## 与官方 Skill 的关系
-
-| | 本技能（`douyin-open-cli-setup`） | 官方 Skill（`douyin-open-cli`） |
+| 能力 | 命令（opencli） | 来源 |
 | --- | --- | --- |
-| 来源 | 社区维护（本仓库） | 随 CLI 安装器自动安装、随版本更新 |
-| 职责 | 触发、安装引导、登录流程、路由、安全护栏 | 逐命令完整参数与请求字段文档 |
-| 更新频率 | 低（只固化稳定流程） | 高（CLI 每个版本同步重生成） |
-
-实测官方 CLI 更新很勤且持续下线能力（当天 1.0.4 → 1.0.6 → 1.0.9 → 1.0.12：投稿、搜索、用户评论先被移除，随后评论查询、历史、资料接口与 AI 分身全套也移除，默认 scope 缩至 3 项），参数文档随版本同步重生成。所以本技能**故意不复制参数表**，只固化流程与护栏并标注适配基线（当前 **1.0.12**），参数细节交给 `help` 与官方文档；能力下线时如实告知用户，不臆造命令。两者配合使用，不相互替代。
+| 投稿/定时发布/草稿/改删 | `douyin publish` / `draft` / `update` / `delete` | opencli 内置 |
+| 作品列表/数据/详情 | `douyin videos` / `stats` / `detail` | opencli 内置 |
+| 视频搜索 | `douyin search` | opencli 内置 |
+| 评论读取 | `douyin comments` / `comment-replies` | [douyin-pro 插件](https://github.com/WrBug/opencli-plugin-douyin-pro) |
+| 评论发布/回复 | `douyin comment-post` / `comment-reply` | douyin-pro 插件 |
+| 粉丝数/点赞/关注 | `douyin follower-count` / `likes` / `following` | douyin-pro 插件 |
+| 用户搜索 | `douyin user-search` | douyin-pro 插件 |
+| 账号信息/登录 | `douyin profile` / `douyin login` | opencli 内置 |
+| AI 分身 | ❌ App 内功能，网页端无入口，无法恢复 | — |
 
 ## 安装
 
-**前置**：Node.js 22.20+（方式一）或 git（方式二）。
-
-方式一，skills CLI（自动识别本机 Agent 并可选择目标）：
+**前置**：Chrome（登录抖音用）、Node.js ≥ 20.18.1。
 
 ```sh
+# 1. Skill 本体（本仓库）
 npx skills add WrBug/douyin-agent-skill
-```
-
-方式二，git clone 手动安装到用户级 Skill 目录：
-
-```sh
+# 或手动：
 git clone https://github.com/WrBug/douyin-agent-skill.git
 mkdir -p ~/.agents/skills
 cp -R douyin-agent-skill/skills/douyin-open-cli-setup ~/.agents/skills/
+
+# 2. opencli 主程序
+npm install -g @jackwener/opencli
+
+# 3. 浏览器桥接扩展（Chrome Web Store 装 OpenCLI，或 Releases 下载解压加载）
+#    验证：
+opencli doctor
+
+# 4. 抖音扩展命令插件
+opencli plugin install github:WrBug/opencli-plugin-douyin-pro
 ```
 
-## 安装 douyin-open-cli（前置依赖）
-
-macOS / Linux：
-
-```sh
-tmp_dir="$(mktemp -d)"
-curl --fail --location --proto '=https' --proto-redir '=https' \
-  'https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/install.sh' \
-  --output "$tmp_dir/install.sh" &&
-sh "$tmp_dir/install.sh"
-```
-
-Windows（PowerShell 5.1 / 7）：
-
-```powershell
-$installer = Join-Path $env:TEMP "douyin-open-cli-install.ps1"
-Invoke-WebRequest -UseBasicParsing `
-  "https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/install.ps1" `
-  -OutFile $installer
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -AddToPath
-```
-
-装完可用 `douyin-open-cli --version` 验证。更多细节（自定义目录、更新、卸载）见 [references/install.md](skills/douyin-open-cli-setup/references/install.md)。
+然后在 Chrome 里登录 `creator.douyin.com` 与 `www.douyin.com`（`opencli douyin login` 可辅助），即可对 Agent 说人话操作抖音。
 
 ## 使用示例
 
-装好后对 Agent 说：
-
-- 「看看我最新 10 个作品」
-- 「把这条作品的文案提取出来」
-- 「查一下我的收藏列表」
-- 「抖音 CLI 登录一下 / 检查抖音登录状态」
-- 「帮我把这个视频发到抖音」→ 触发后如实告知：投稿能力自 1.0.9 起已从 CLI 下线，建议手动发布
-- 「帮我回评论 / 创建 AI 分身」→ 触发后如实告知：评论查询与 AI 分身能力自 1.0.12 起已从 CLI 下线
+- 「帮我把 /tmp/demo.mp4 投稿到抖音，明天中午 12 点发，文案是……」
+- 「看看我最新 10 个作品的数据」
+- 「看看这条视频下大家在评论什么：<链接>」
+- 「用抖音搜一下 XXX，看看有哪些相关账号」
+- 「帮我把这个视频发到抖音」→ Agent 拟完整方案（文件/标题/时间）→ 你确认后执行
 
 ## 安全须知
 
-- 首次登录会申请**全部默认 scope**（1.0.12 仅 3 项：user_info、user.video.engagement.records、user.video.list.info，随版本变化），请确认知悉后再扫码。
-- CLI 当前版本已无业务写操作；历史版本的写操作护栏（方案确认 → `--dry-run` 可选 → `--yes` 显式执行）在 Skill 中保留，以防能力恢复。
-- 登录二维码是短期授权凭证，不要截图外传；凭据保存在本机（macOS Keychain / Windows DPAPI / Linux 用户文件）。
-- 官方 CLI 在 macOS/Linux 上每 24 小时自动检测新版本并静默升级；Windows 需手动重跑安装脚本更新。
+- 所有写操作（投稿/评论/删除）**真实生效**：Agent 会先展示完整方案，经你确认后才执行。
+- 自动化操作有触发抖音风控的可能（限流/验证码），保持正常节奏，不要批量循环。
+- 凭据就是你 Chrome 里的登录态，不在公共或不受信机器上装桥接扩展。
+- 首次联调某个实验性命令时用小 `--limit` 试跑。
 
 ## License
 

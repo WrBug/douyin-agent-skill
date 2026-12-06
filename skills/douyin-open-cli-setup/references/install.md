@@ -1,3 +1,5 @@
+> **本机现状（2026-12-06）**：官方 douyin-open-cli 已移除，日常操作统一走 opencli（见 SKILL.md）。本指引仅在需要重新引入官方 CLI 时使用。
+
 # douyin-open-cli 安装指引
 
 官方安装脚本会同时安装两样东西：CLI 二进制和官方 Agent Skill。安装来源为抖音开放平台发行 CDN（`https://lf-aihub.douyinpic.com/obj/developer/douyin-open-cli/`），版本信息来自 `open.douyin.com`。
