@@ -1,6 +1,6 @@
 ---
 name: douyin-open-cli-setup
-description: 安装、登录并使用抖音开放平台官方命令行 douyin-open-cli，让 Agent 能扫码授权、查询自己的作品列表与作品文案、查询收藏作品、检查与更新 CLI 版本。当用户提到任何抖音相关操作——看作品/作品文案、查收藏、抖音登录/授权/扫码、安装/更新/排查 douyin-open-cli——时使用；用户说「发视频到抖音」「帮我投稿」「用抖音搜一下」「帮我回评论」「创建 AI 分身」等已下线能力时也要触发——投稿与搜索自 1.0.9、评论/资料/历史/AI 分身自 1.0.12 起已从 CLI 移除，触发后如实说明并建议手动完成，不调用不存在的命令。本技能负责环境检查、安装引导、扫码登录流程与安全确认规则；具体接口完整参数按任务路由读取 douyin-open-cli 官方 Skill 的 references 文档，不臆造命令。不用于抖音内部研发平台或第三方 CLI。
+description: 安装并使用抖音开放平台命令行的两条链路——官方 douyin-open-cli（扫码授权、作品与文案、收藏、版本管理的残余能力）和 opencli 浏览器插件（恢复投稿与定时发布、评论读取与发布、搜索、资料、点赞关注列表等已下线能力），让 Agent 能完整操作抖音。当用户提到任何抖音相关操作——发视频/投稿、看作品数据、看评论/回评论、搜抖音、查资料/粉丝数、抖音登录/授权/扫码、安装/更新/排查 douyin-open-cli 或 opencli——时使用；AI 分身自 1.0.12 下线且网页端无入口，相关请求触发后如实说明无法恢复。本技能负责环境检查、两条链路的安装引导、登录流程与写操作安全确认规则；具体参数按任务路由读取 douyin-open-cli 官方 Skill 的 references 文档与 opencli 帮助，不臆造命令。不用于抖音内部研发平台或第三方 CLI。
 ---
 
 # douyin-open-cli 安装与使用引导
@@ -17,8 +17,39 @@ CLI 迭代很快且持续下线能力，能力清单以本次 `douyin-open-cli -
 - **1.0.12 下线**：AI 分身全套（`avatar` / `high-code-avatar` 整组，含分身评论、分身消息、人设、音色、场景、自建 Agent）、评论查询（`comment` 整组）、观看/直播/评论历史（`history` 整组）、多数资料接口（`user profile` / `likes` / `mutuals` / `following` / `follower-count`）、`video get`。
 - **当前能力**：`auth`（扫码登录/状态/退出）、`video list` / `video text` / `video parse`（作品列表与文案）、`user favorites`（收藏作品）、`self update`（版本管理）；默认 scope 缩减为 3 项（user_info、user.video.engagement.records、user.video.list.info）。
 - 当前版本已无业务写操作；官方 references 只剩 `auth.md`、`cli.md`、`user.md`、`video/read.md`，缺失的文件即对应能力已移除。
+- **维护状态（2026-12-05 起）**：官方 CLI 已进入收缩/不维护状态（三天内从 46 条命令缩至 9 条）。已下线能力的恢复方案见下方「opencli 能力恢复层」；对官方 CLI 的适配基线仍为 1.0.12。
 
-用户要求已下线的操作时，如实说明当前版本已移除，建议手动完成。发现实际版本或文档与本基线不一致时：以实测为准核对命令，再如实向用户说明变化。
+发现实际版本或文档与本基线不一致时：以实测为准核对命令，再如实向用户说明变化。
+
+## opencli 能力恢复层（浏览器会话）
+
+官方 CLI 之外，[opencli](https://github.com/jackwener/opencli) 通过你已登录的 Chrome 会话驱动抖音网页（创作者中心 + www），配合本组织维护的 `douyin-pro` 插件恢复老版本 CLI 的绝大部分能力。两条链路并存：**官方 CLI 能做的（作品/文案/收藏/版本管理）优先用官方 CLI，其余一律走 opencli**。
+
+前置检查与安装：
+
+```sh
+command -v opencli || npm install -g @jackwener/opencli        # Node >= 20.18.1
+opencli doctor                                                  # 检查浏览器桥接扩展与守护进程
+opencli plugin install github:WrBug/opencli-plugin-douyin-pro  # 本组织维护的评论/资料扩展命令
+```
+
+首次使用需要用户在绑定的 Chrome 里登录 `www.douyin.com` 与 `creator.douyin.com`（`opencli douyin login` 可辅助）。桥接扩展未装或会话无效时命令抛 `AuthRequiredError`——按 `opencli doctor` 输出引导用户处理，不要反复重试。
+
+常用命令速查（执行前先 `<命令> -h` 核对；🧪 为实验性命令，首次使用用小 limit 试跑）：
+
+| 用户任务 | opencli 命令 |
+| --- | --- |
+| 投稿 / 定时发布 / 草稿 / 修改删除 | `douyin draft`、`douyin publish --schedule`、`douyin update`、`douyin delete` |
+| 作品与数据 | `douyin videos`、`douyin stats`、`douyin detail` |
+| 评论读取 | `douyin comments`、`douyin comment-replies` 🧪 |
+| 评论写入（真实生效） | `douyin comment-post`、`douyin comment-reply` 🧪 |
+| 搜索 | `douyin search`（视频）、`douyin user-search` 🧪（用户） |
+| 资料 | `douyin profile`、`douyin follower-count`、`douyin likes` 🧪、`douyin following` 🧪 |
+| 登录辅助 | `opencli douyin login` |
+
+安全约束：opencli 操作的是用户真实账号会话。所有写命令（comment-post/comment-reply/publish/update/delete）执行前必须走「写操作三闸门」；高频自动化会触发抖音风控（限流/验证码/账号限制），保持人类节奏，不做批量循环调用。
+
+AI 分身（avatar/音色/人设/场景/自建 Agent）为 App 内功能，网页端无入口，**两条链路都无法恢复**；相关请求如实说明。
 
 ## 第 0 步：环境检查
 
@@ -64,7 +95,7 @@ douyin-open-cli auth login --complete  # 按 retry_after_seconds 串行轮询，
 
 - 执行任何命令前先 `douyin-open-cli <命令> -h` 核对参数名，不凭记忆或旧文档臆造 flag。
 - 官方文档与实际 `-h` 输出不一致时，以本次实际安装的 help 为准（版本更新频繁，文档可能滞后一版）。
-- 已下线能力的文档文件已从官方 references 移除（如 `comment.md`、`avatar.md`、`search.md`、`video/publish.md`）；不要引用不存在的文件，按「能力版本说明」向用户回复。
+- 已下线能力的文档文件已从官方 references 移除（如 `comment.md`、`avatar.md`、`search.md`、`video/publish.md`）；不要引用不存在的文件。这些能力的执行转「opencli 能力恢复层」，AI 分身除外。
 
 ## 常用命令速查（已对 1.0.12 实测验证）
 
